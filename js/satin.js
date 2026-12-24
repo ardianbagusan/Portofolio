@@ -22,7 +22,7 @@ void main(){
   vec3 o=mix(a,b,smoothstep(.22,.68,k));o=mix(o,c,smoothstep(.62,.97,k));o=mix(o,w,g*.42);
   o+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.014;
   gl_FragColor=vec4(o,1.);}`;
-  const box = document.querySelector('.detail'), covered = () => box && box.open;
+  const covered = () => document.querySelector('dialog[open]');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
 
   document.querySelectorAll('canvas.satin').forEach((cv, n) => {
@@ -44,7 +44,7 @@ void main(){
     cv.parentElement.addEventListener('pointermove', e => { const b = cv.getBoundingClientRect(), s = Math.min(b.width, b.height); tx = ((e.clientX - b.left) * 2 - b.width) / s * .72; ty = -((e.clientY - b.top) * 2 - b.height) / s * .72; }, { passive: true });
     new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; if (seen) go(); }).observe(cv);
     addEventListener('resize', go); document.addEventListener('visibilitychange', () => { if (seen && !document.hidden) go(); });
-    if (box) box.addEventListener('close', () => { if (seen) go(); });
+    document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => { if (seen) go(); }));
     cv.addEventListener('webglcontextlost', () => cv.remove()); go();
   });
 })();

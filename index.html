@@ -90,6 +90,26 @@
     </div>
   </section>
 
+  <section id="try" class="made" data-part="work" aria-labelledby="t-title">
+    <canvas class="satin" data-look="light" aria-hidden="true"></canvas>
+    <h2 id="t-title">Open and try</h2>
+    <p class="lead">Things I built that you can use right now.</p>
+    <!-- One project is one article. To add another, copy this article and change the link, the two pictures and the words. -->
+    <article class="app">
+      <a class="screen" href="https://ardianbagusan.github.io/latihansoal/" target="_blank" rel="noopener" aria-label="Open Latihan Soal">
+        <span class="glass"><img src="img/app-latihan.jpg" alt="" width="1600" height="2062" loading="lazy"></span>
+        <img class="phone" src="img/app-latihan-phone.jpg" alt="" width="585" height="1266" loading="lazy">
+      </a>
+      <div class="app-say">
+        <h3>Latihan Soal</h3>
+        <p>This started with my own frustration. When I got invited to job tests, I ended up making a lot of my own practice material.</p>
+        <p>Then I thought, why not turn it into one open source site, so everyone can learn too?</p>
+        <p class="note">Free, in Indonesian, no account needed</p>
+        <p class="links"><a href="https://ardianbagusan.github.io/latihansoal/" target="_blank" rel="noopener">Open Latihan Soal</a><a href="https://github.com/ardianbagusan/latihansoal" target="_blank" rel="noopener">See the code</a></p>
+      </div>
+    </article>
+  </section>
+
   <section id="about" class="about">
     <div class="bio">
       <h2>About</h2>
@@ -153,6 +173,10 @@
   <button type="button" class="btn close">Close</button>
   <div class="body"></div>
 </dialog>
+<dialog class="try">
+  <div class="try-bar"><b class="try-name"></b><a class="try-out" href="#" target="_blank" rel="noopener">Open in a new tab</a><button type="button" class="btn try-shut">Close</button></div>
+  <div class="try-room"></div>
+</dialog>
 <dialog class="view" aria-label="Enlarged picture"><button type="button" class="btn">Close</button><img alt=""><p></p></dialog>
 
 <script src="js/work.js"></script>
@@ -160,6 +184,7 @@
 <script src="js/main.js"></script>
 <script src="js/art.js"></script>
 <script src="js/journey.js"></script>
+<script src="js/try.js"></script>
 <script src="js/cursor.js"></script>
 </body>
 </html>

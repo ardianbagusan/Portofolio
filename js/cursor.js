@@ -25,6 +25,8 @@
   addEventListener('scroll', () => { if (drop.classList.contains('seen')) read(document.elementFromPoint(x, y)); }, { passive: true, capture: true });
   addEventListener('pointerdown', () => drop.classList.add('down')); addEventListener('pointerup', () => drop.classList.remove('down')); addEventListener('pointercancel', () => drop.classList.remove('down'));
   root.addEventListener('pointerleave', () => drop.classList.remove('seen'));
+  // A site that is open inside this page has its own pointer
+  addEventListener('pointerover', e => { if (e.target.tagName === 'IFRAME') drop.classList.remove('seen'); });
   // An open project covers the page, so the cursor moves into it
   const boxes = [...document.querySelectorAll('dialog')], home = () => { const top = boxes.filter(d => d.open).pop() || document.body; if (drop.parentElement !== top) top.append(drop); if (drop.classList.contains('seen')) read(document.elementFromPoint(x, y)); };
   boxes.forEach(d => new MutationObserver(home).observe(d, { attributes: true, attributeFilter: ['open'] }));
