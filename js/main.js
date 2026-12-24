@@ -8,16 +8,22 @@
   /* ---------- while scrolling: top bar, the sentence, slower photographs ---------- */
   const top = $('.top'), sections = $$('main > section'), links = $$('nav a'), fill = $('.fill'), slow = $('[data-slow]'), drift = $$('[data-drift]'); let was = scrollY, busy = false;
   fill.innerHTML = fill.textContent.trim().split(/\s+/).map(w => `<span>${w}</span>`).join(' '); const words = $$('span', fill);
+  // a style is only written when it really changes, which keeps scrolling light on a phone
+  const kept = new WeakMap(), put = (el, name, v) => { let k = kept.get(el); if (!k) kept.set(el, k = {}); if (k[name] !== v) { k[name] = v; el.style.setProperty(name, v); } };
+  const here = now => links.forEach(a => { const on = !!now && a.hash === '#' + (now.dataset.part || now.id); if (on !== a.hasAttribute('aria-current')) on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); });
+  let away = false;
   function move() {
-    busy = false; const y = scrollY, h = innerHeight; top.classList.toggle('at-start', y < h * .7);
-    if (Math.abs(y - was) > 6) { top.classList.toggle('away', y > was && y > h * .7); was = y; }
-    const now = y + h >= document.documentElement.scrollHeight - 4 ? sections[sections.length - 1] : sections.filter(s => s.getBoundingClientRect().top <= h * .4).pop();
-    links.forEach(a => now && a.hash === '#' + now.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
-    grow(); if (calm()) return;
+    // first look, then change: the browser lays the page out once per frame at most
+    busy = false; const h = innerHeight, end = document.documentElement.scrollHeight - h, y = Math.max(0, Math.min(end, scrollY)), still = calm(), opening = h * (wide() ? .7 : .25); // on a phone the bar gets its background before it reaches the portrait
+    const now = y >= end - 4 ? sections[sections.length - 1] : sections.filter(s => s.getBoundingClientRect().top <= h * .4).pop();
+    const hold = fill.closest('.belief').getBoundingClientRect(), s = slow.parentElement.getBoundingClientRect(), spots = drift.map(e => e.parentElement.getBoundingClientRect());
+    // the bar leaves after a clear move down and returns after a clear move up, so a trembling thumb does not make it flicker
+    if (y <= opening) { away = false; was = y; } else if (away ? y < was - 24 : y > was + 24) { away = !away; was = y; } else was = away ? Math.max(was, y) : Math.min(was, y);
+    top.classList.toggle('at-start', y < opening); top.classList.toggle('away', away); here(now); grow(end - y); if (still) return;
     // starts just before the sentence settles in the middle, and the last word is done before the page may move on
-    const hold = fill.closest('.belief').getBoundingClientRect(), p = (h * .3 - hold.top) / (h * .3 + (hold.height - h) * .86); words.forEach((w, i) => w.style.setProperty('--o', Math.max(.16, Math.min(1, (p * (words.length + 5) - i) / 5)).toFixed(2)));
-    const s = slow.parentElement.getBoundingClientRect(); if (s.bottom > 0 && s.top < h) slow.style.transform = `translateY(${((s.top + s.height / 2 - h / 2) * -.075).toFixed(1)}px)`;
-    const k = wide() ? 1 : .3; drift.forEach(e => { const r = e.parentElement.getBoundingClientRect(); if (r.bottom > -300 && r.top < h + 300) e.style.transform = `translateY(${((r.top + r.height / 2 - h / 2) * e.dataset.drift * k).toFixed(1)}px)`; });
+    const p = (h * .3 - hold.top) / (h * .3 + (hold.height - h) * .86); words.forEach((w, i) => put(w, '--o', Math.max(.16, Math.min(1, (p * (words.length + 5) - i) / 5)).toFixed(2)));
+    if (s.bottom > 0 && s.top < h) put(slow, 'transform', `translateY(${((s.top + s.height / 2 - h / 2) * -.075).toFixed(1)}px)`);
+    const k = wide() ? 1 : 0; drift.forEach((e, i) => { const r = spots[i]; if (r.bottom > -300 && r.top < h + 300) put(e, 'transform', `translateY(${((r.top + r.height / 2 - h / 2) * e.dataset.drift * k).toFixed(1)}px)`); });
   }
   const ask = () => { if (!busy) { busy = true; requestAnimationFrame(move); } }; addEventListener('scroll', ask, { passive: true });
 
@@ -27,7 +33,10 @@
   $('.hero').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || calm()) return; aim = (e.clientX / innerWidth - .5) * -14; if (!leaning) { leaning = true; requestAnimationFrame(sway); } });
 
   /* ---------- the big number rises when it arrives ---------- */
-  const big = $('.figure'); if (!calm() && 'IntersectionObserver' in window && big.getBoundingClientRect().top > innerHeight) { big.classList.add('wait'); const io = new IntersectionObserver(es => { if (!es[0].isIntersecting) return; io.disconnect(); big.classList.remove('wait'); big.classList.add('go'); }, { threshold: .5 }); io.observe(big); }
+  $$('.figure').forEach(big => {
+    if (calm() || !('IntersectionObserver' in window) || big.getBoundingClientRect().top < innerHeight) return; big.classList.add('wait');
+    const io = new IntersectionObserver(es => { if (!es[0].isIntersecting) return; io.disconnect(); big.classList.remove('wait'); big.classList.add('go'); }, { threshold: .5 }); io.observe(big);
+  });
 
   /* ---------- tabs and photographs ---------- */
   const items = $$('.panel'), tabs = $$('.rooms button'), rooms = $$('.room');
@@ -57,7 +66,7 @@
     const w = window.WORK[a.dataset.slug], next = items[(items.indexOf(a) + 1) % items.length], more = w.pics.filter(p => p[0] !== a.dataset.img);
     body.innerHTML = `<div class="title"><div><h2 id="dt">${safe(w.org)}</h2><p>${safe(w.title)}</p><p class="when">${safe(w.when)}${w.team ? ', team of ' + safe(w.team) : ''}</p></div><img src="img/${a.dataset.img}.jpg" alt="" style="object-position:${a.dataset.p}"></div>
       ${w.nums ? `<ul class="nums">${w.nums.map(n => `<li><b>${safe(n[0])}</b><span>${safe(n[1])}</span></li>`).join('')}</ul>` : ''}
-      <div class="story"><div class="words"><p class="intro">${safe(w.intro)}</p><ul class="did">${w.did.map(d => `<li>${safe(d)}</li>`).join('')}</ul>
+      <div class="story"><div class="words"><p class="intro">${safe(w.intro)}</p>${w.story ? `<dl class="why">${w.story.map(s => `<div><dt>${safe(s[0])}</dt><dd>${safe(s[1])}</dd></div>`).join('')}</dl>` : ''}<ul class="did">${w.did.map(d => `<li>${safe(d)}</li>`).join('')}</ul>
       ${w.links ? `<p class="links">${w.links.map(l => `<a href="${safe(l[1])}" target="_blank" rel="noopener noreferrer">${safe(l[0])}</a>`).join('')}</p>` : ''}</div>
       <div class="pics">${more.map(p => photo(p[0], p[1])).join('')}</div></div>
       <button type="button" class="next" data-next="${next.dataset.slug}">Next project<b>${safe($('b', next).textContent)}</b></button>`;
@@ -120,14 +129,16 @@
     full = size.offsetHeight; slim = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--slim')); rate = 0;
     const time = tape.offsetWidth / 2 / PACE + 's'; [strip, twin].forEach(s => { $('.running', s).style.animationDuration = time; }); twin.style.setProperty('--scale', slim / full); grow();
   }
-  function grow() {
-    if (!full) return; const left = document.documentElement.scrollHeight - scrollY - innerHeight, high = Math.max(slim, Math.min(full, full - left)), part = (high - slim) / (full - slim);
-    strip.style.height = high.toFixed(1) + 'px'; strip.style.setProperty('--scale', (high / full).toFixed(4)); strip.style.setProperty('--solid', (1 - part).toFixed(3));
+  function grow(left = document.documentElement.scrollHeight - scrollY - innerHeight) {
+    if (!full) return; const high = Math.max(slim, Math.min(full, full - left)), part = (high - slim) / (full - slim);
+    put(strip, 'height', high.toFixed(1) + 'px'); put(strip, '--scale', (high / full).toFixed(4)); put(strip, '--solid', (1 - part).toFixed(3));
     const pace = +(part + (1 - part) * 36 / (PACE * slim / full)).toFixed(1); if (pace !== rate) { rate = pace; const a = reel()[0]; if (a) a.updatePlaybackRate(pace); }
   }
   // the strip on the project page continues where the first one is, so nothing seems to change
   new MutationObserver(() => { if (!box.open) return; const [a, b] = reel(); if (a && b) { b.playbackRate = 36 / (PACE * slim / full); b.currentTime = a.currentTime; } }).observe(box, { attributes: true, attributeFilter: ['open'] });
 
-  measure(); move(); addEventListener('resize', () => { measure(); ask(); }); if (document.fonts) document.fonts.ready.then(measure);
+  measure(); move(); let across = innerWidth;
+  // on a phone the address bar slides in and out while you scroll; that only changes the height, so nothing has to be measured again
+  addEventListener('resize', () => { if (innerWidth !== across) { across = innerWidth; measure(); } ask(); }); if (document.fonts) document.fonts.ready.then(measure);
   const first = find(); if (first) open(first, 'still');
 })();

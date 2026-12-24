@@ -9,7 +9,7 @@
 /* Links from the old site, such as /Portofolio/blibli, open the same project here. */
 (function () {
   var slug = location.pathname.replace(/\/+$/, '').split('/').pop().toLowerCase();
-  var known = ['blibli', 'garuda-indonesia', 'growlab', 'advertising-week-festival', 'ideation', 'world-invent-singapore', 'home-theatre', 'sola-market', 'bem-fikom', 'hima'];
+  var known = ['blibli', 'garuda-indonesia', 'moni', 'growlab', 'advertising-week-festival', 'ideation', 'world-invent-singapore', 'home-theatre', 'sola-market', 'bem-fikom', 'hima'];
   if (known.indexOf(slug) > -1) location.replace((/\/$/.test(location.pathname) ? '../' : './') + '#' + slug);
 })();
 </script>
